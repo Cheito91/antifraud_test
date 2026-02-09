@@ -1,0 +1,158 @@
+# Configuration for model training and inference
+model:
+  name: "xgboost"
+  version: "1.0.0"
+  
+  # Model parameters
+  params:
+    max_depth: 6
+    learning_rate: 0.1
+    n_estimators: 200
+    min_child_weight: 1
+    gamma: 0.0
+    subsample: 0.8
+    colsample_bytree: 0.8
+    objective: "binary:logistic"
+    scale_pos_weight: 1
+    random_state: 42
+    n_jobs: -1
+    eval_metric: "auc"
+  
+  # Hyperparameter tuning
+  tuning:
+    enabled: true
+    n_trials: 50
+    cv_folds: 5
+    optimization_metric: "roc_auc"
+    
+  # Alternative models for comparison
+  alternatives:
+    - lightgbm
+    - random_forest
+    - logistic_regression
+
+# Data preprocessing
+preprocessing:
+  # Feature engineering
+  features:
+    numeric:
+      - "Valor"
+      - "Processing value"
+      # Note: Excluding "Days to deposit" - empty for 100% of fraud cases (leakage)
+    categorical:
+      - "Country"
+      - "Transaction type"
+      # Note: Excluding post-transaction fields that cause data leakage:
+      # - "Status" and "Response code": directly indicate fraud
+      # - "Authorization code": empty for 100% of fraud cases
+      # - "Days to deposit": empty for 100% of fraud cases  
+      # - "Accreditation model": "IMMEDIATE" for 99.99% of fraud cases
+      - "Payment method"
+      - "Payment model"
+      - "Transaction origin"
+      - "Card type"
+      - "Franchise"
+      - "BIN Bank"
+    datetime:
+      - "Creation date"
+      - "Fecha"
+  
+  # Handling missing values
+  missing_values:
+    strategy: "mixed"  # numeric: median, categorical: mode
+    
+  # Encoding
+  encoding:
+    categorical: "target"  # target, onehot, label
+    high_cardinality_threshold: 10
+    
+  # Scaling
+  scaling:
+    method: "robust"  # standard, minmax, robust
+    
+  # Feature selection
+  feature_selection:
+    enabled: true
+    method: "importance"  # importance, variance, correlation
+    threshold: 0.01
+
+# Training configuration
+training:
+  test_size: 0.2
+  validation_size: 0.2
+  random_state: 42
+  stratify: true
+  
+  # Class imbalance handling
+  imbalance:
+    strategy: "smote"  # smote, adasyn, undersampling, class_weight
+    sampling_strategy: "auto"
+    
+  # Cross-validation
+  cross_validation:
+    enabled: true
+    n_splits: 5
+    shuffle: true
+    
+  # Early stopping
+  early_stopping:
+    enabled: true
+    rounds: 20
+    metric: "auc"
+
+# Evaluation metrics
+evaluation:
+  primary_metric: "roc_auc"
+  metrics:
+    - "accuracy"
+    - "precision"
+    - "recall"
+    - "f1"
+    - "roc_auc"
+    - "average_precision"
+  
+  # Thresholds for classification
+  thresholds:
+    default: 0.5
+    optimized: true  # Find optimal threshold based on business metrics
+    
+  # Cost-sensitive evaluation
+  cost_matrix:
+    false_positive_cost: 1
+    false_negative_cost: 10
+    true_positive_reward: 5
+    true_negative_reward: 0
+
+# Production inference
+inference:
+  # Decision rules
+  decision:
+    auto_approve_threshold: 0.3
+    manual_review_threshold: 0.7
+    auto_reject_threshold: 0.9
+    
+  # Monitoring
+  monitoring:
+    drift_detection: true
+    performance_tracking: true
+    alert_threshold: 0.1
+    
+  # Batch processing
+  batch:
+    enabled: true
+    batch_size: 1000
+    
+# Paths
+paths:
+  data: "data/"
+  models: "models/"
+  logs: "logs/"
+  monitoring: "monitoring/"
+  
+# Logging
+logging:
+  level: "INFO"
+  format: "json"
+  file: "logs/fraud_detection.log"
+  rotation: "1 day"
+  retention: "30 days"
