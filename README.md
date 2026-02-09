@@ -106,7 +106,7 @@ The repository contains **source code and configuration only**. The following ar
 
 1. **Clone the repository**
 ```bash
-git clone <repository-url>
+git clone github.com/Cheito91/antifraud_test.git
 cd fraud_detection
 ```
 
